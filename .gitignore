@@ -1,0 +1,7 @@
+.gradle/
+**/build/
+local.properties
+*.class
+*.p12
+work/
+*.log
