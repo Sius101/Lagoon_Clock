@@ -157,28 +157,30 @@ final class Scene {
         boolean ness = i==3;
         float size = ness?1: .87f+i*.065f;
         c.scale(size,size);
-        float beat=(float)sin(seconds*(ness?1.8:3.9)+i);
+        float effort=(float)Clock.smooth(pose.speed/37);
+        float beat=(float)sin(seconds*(ness?1.5:3.7)+i)*(.45f+.55f*effort);
         float tail=(ness?15:9)*beat;
-        float neck=(float)(sin(seconds*1.35)*7+pose.curvature*16);
+        float neck=(float)(sin(seconds*1.35)*5+pose.curvature*12+pose.look*29);
         float curve=ness?53:25;
+        float reach=(float)pose.look*27;
         float flick=(float)(pose.curvature*17);
         tail+=flick;
 
         int body=ness?0x163f3d:i==1?0x2b5265:0x173a4f;
         int shine=ness?0x79b299:0x9fd7dc;
         float depth=(float)pose.depth;
-        int opacity=(int)(236-157*depth);
+        int opacity=(int)(246-120*depth);
         body|=opacity<<24;
-        shine|=(int)(110-68*depth)<<24;
+        shine|=(int)(137-66*depth)<<24;
         shape.reset();
         if(ness){
-            shape.moveTo(0,0);
-            shape.cubicTo(-1,-12,-22,-12,-29,-6);
+            shape.moveTo(0,reach);
+            shape.cubicTo(-1,reach-12,-22,reach-12,-29,reach*.7f-6);
             shape.cubicTo(-52,neck-13,-67,neck-2,-101,-21);
             shape.cubicTo(-163,-24,-176,32,-211,tail+curve);
             shape.cubicTo(-177,tail+curve-2,-142,24,-106,20);
-            shape.cubicTo(-70,neck+13,-49,neck+1,-28,7);
-            shape.cubicTo(-13,10,-3,8,0,0);
+            shape.cubicTo(-70,neck+13,-49,neck+1,-28,reach*.7f+7);
+            shape.cubicTo(-13,reach+10,-3,reach+8,0,reach);
         }else{
             shape.moveTo(0,0);
             shape.quadTo(0,-4,-12,-4);
@@ -197,7 +199,7 @@ final class Scene {
         c.restore();
         paint.setColor(body);
         c.drawPath(shape,paint);
-        paint.setColor((int)(62*depth)<<24|0x189b9d);
+        paint.setColor((int)(42*depth)<<24|0x189b9d);
         c.drawPath(shape,paint);
         for(int side=-1;side<=1;side+=2){
             float x=ness?-85:-37;
@@ -217,10 +219,10 @@ final class Scene {
         }
         for(int layer=0;layer<6;layer++){
             dot(c,ness?-104:-36,-4-layer*.5f,ness?36-layer*3:21-layer*2,
-                    (ness?13:9)-layer,(int)(33-21*depth)<<24| (shine&0xffffff));
+                    (ness?13:9)-layer,(int)(37-19*depth)<<24| (shine&0xffffff));
         }
-        dot(c,ness?-12:-20,-3,6,3,shine);
-        dot(c,ness?-12:-19,-7,2,2,(int)(213-136*depth)<<24|0x071b28);
+        dot(c,ness?-12:-20,reach-3,6,3,shine);
+        dot(c,ness?-12:-19,reach-7,2,2,(int)(213-136*depth)<<24|0x071b28);
         if(!ness){
             shape.reset();
             shape.moveTo(-37,-3);
@@ -231,7 +233,7 @@ final class Scene {
         }
         if(ness){
             shape.reset();
-            shape.moveTo(-24,0);
+            shape.moveTo(-24,reach*.8f);
             shape.quadTo(-53,neck-8,-83,-4);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(3);
@@ -241,13 +243,25 @@ final class Scene {
         }
         double age=(seconds-Clock.start(i)+60)%60;
         float intensity=(float)(1-Clock.smooth(depth/.62));
+        if(pose.ripple>0){
+            float expansion=(float)pose.rippleAge;
+            ring(c,18+expansion*18,(int)(85*pose.ripple));
+        }
         if(age<4.2){
             float fade=(float)sin(PI*age/4.2);
             ring(c,14+(float)age*5,(int)(130*fade));
         }
         if(intensity>0 && age>4.2){
-            c.translate(-22,0);
-            ring(c,18+beat*2,(int)(38*intensity));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.6f);
+            paint.setColor((int)(intensity*effort*92)<<24|0xd4fff5);
+            for(int side=-1;side<=1;side+=2){
+                shape.reset();
+                shape.moveTo(-12,side*7);
+                shape.quadTo(-25,side*22,-58-effort*22,side*24);
+                c.drawPath(shape,paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
         }
         c.restore();
     }
