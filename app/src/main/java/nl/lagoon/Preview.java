@@ -24,12 +24,12 @@ public final class Preview extends Activity {
 
     @Override public void onResume(){
         super.onResume();
-        surface.active=true;
+        surface.foreground(true);
         surface.invalidate();
     }
 
     @Override public void onPause(){
-        surface.active=false;
+        surface.foreground(false);
         super.onPause();
     }
 
@@ -37,7 +37,13 @@ public final class Preview extends Activity {
         final Scene scene;
         final Activity activity;
         final long start=SystemClock.elapsedRealtime();
+        final Cadence cadence=new Cadence("preview",this::invalidate);
         boolean active;
+
+        void foreground(boolean visible){
+            active=visible;
+            cadence.setRunning(active && getWindowVisibility()==VISIBLE && isAttachedToWindow());
+        }
         Surface(Activity activity){
             super(activity);
             this.activity=activity;
@@ -53,10 +59,18 @@ public final class Preview extends Activity {
             }
             scene.draw(canvas,getWidth(),getHeight(),prefs.getFloat("height",.55f),
                     prefs.getFloat("scale",1),seconds);
-            if(active && getWindowVisibility()==VISIBLE)postInvalidateDelayed(23);
+            cadence.drawn(seconds);
         }
         @Override protected void onWindowVisibilityChanged(int visibility){
-            if(visibility==VISIBLE)invalidate();
+            foreground(active);
+        }
+        @Override protected void onAttachedToWindow(){
+            super.onAttachedToWindow();
+            foreground(active);
+        }
+        @Override protected void onDetachedFromWindow(){
+            cadence.setRunning(false);
+            super.onDetachedFromWindow();
         }
     }
 }

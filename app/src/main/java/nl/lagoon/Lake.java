@@ -3,15 +3,13 @@ package nl.lagoon;
 import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
 import android.graphics.Canvas;
-import android.os.Handler;
-import android.os.Looper;
 import java.time.LocalTime;
 
 public final class Lake extends WallpaperService {
     @Override public Engine onCreateEngine(){ return new Water(); }
 
-    private final class Water extends Engine implements Runnable {
-        final Handler handler = new Handler(Looper.getMainLooper());
+    private final class Water extends Engine {
+        final Cadence cadence=new Cadence("wallpaper",this::draw);
         final Scene scene = new Scene(Lake.this);
         boolean ready,visible;
 
@@ -21,52 +19,54 @@ public final class Lake extends WallpaperService {
         }
 
         @Override public void onSurfaceRedrawNeeded(SurfaceHolder holder){
-            run();
+            update();
         }
 
         @Override public void onSurfaceChanged(SurfaceHolder holder,int format,int w,int h){
             ready=true;
-            run();
+            update();
         }
 
         @Override public void onVisibilityChanged(boolean value){
             visible=value;
-            run();
+            update();
         }
 
         @Override public void onSurfaceDestroyed(SurfaceHolder holder){
             ready=false;
-            handler.removeCallbacks(this);
+            cadence.setRunning(false);
         }
 
         @Override public void onDestroy(){
             visible=false;
-            handler.removeCallbacks(this);
+            cadence.setRunning(false);
             super.onDestroy();
         }
 
-        @Override public void run(){
-            handler.removeCallbacks(this);
-            if(!visible || !ready)return;
-            long time=android.os.SystemClock.uptimeMillis();
+        private void update(){
+            cadence.setRunning(ready && visible);
+        }
+
+        private void draw(){
             SurfaceHolder holder=getSurfaceHolder();
-            Canvas canvas;
+            if(!holder.getSurface().isValid())return;
+            Canvas canvas=null;
             try {
-                canvas=holder.lockHardwareCanvas();
-            } catch(IllegalStateException | UnsupportedOperationException e){
-                canvas=holder.lockCanvas();
-            }
-            if(canvas!=null){
                 try {
-                    var prefs=getSharedPreferences("lake",0);
-                    scene.draw(canvas,canvas.getWidth(),canvas.getHeight(),
-                            prefs.getFloat("height",.55f),prefs.getFloat("scale",1),
-                            LocalTime.now().toNanoOfDay()/1e9);
-                } finally {
-                    holder.unlockCanvasAndPost(canvas);
+                    canvas=holder.lockHardwareCanvas();
+                } catch(IllegalArgumentException | IllegalStateException | UnsupportedOperationException e){
+                    canvas=holder.lockCanvas();
                 }
+                if(canvas==null)return;
+                var prefs=getSharedPreferences("lake",0);
+                double time=LocalTime.now().toNanoOfDay()/1e9;
+                scene.draw(canvas,canvas.getWidth(),canvas.getHeight(),
+                        prefs.getFloat("height",.55f),prefs.getFloat("scale",1),time);
+                holder.unlockCanvasAndPost(canvas);
+                cadence.drawn(time);
+            } catch(IllegalArgumentException | IllegalStateException surfaceGone){
+                if(BuildConfig.DEBUG)android.util.Log.d("Lagoon","Surface changed",surfaceGone);
             }
-            handler.postAtTime(this,Math.max(time+33,android.os.SystemClock.uptimeMillis()+1));
         }
     }
 }

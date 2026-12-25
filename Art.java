@@ -92,33 +92,40 @@ public class Art {
             int c;
             if(s<0){
                 double depth=-s+48*a+12*b+18*noise(x,y,180);
-                c=mix(0xeadc99,0x40dbbc,depth/65);
-                c=mix(c,0x09999b,(depth-44)/110);
-                c=mix(c,0x075976,(depth-118)/210);
+                c=mix(0xeadc99,0x51cba8,depth/65);
+                c=mix(c,0x0b928c,(depth-44)/110);
+                c=mix(c,0x07596a,(depth-118)/210);
                 c=light(c,.06*a+.04*b+.025*grain+.055*noise(x,y,6));
                 if(s>-8)c=light(c,.24*(1+s/8));
             }else{
-                double hill=noise(x,y,170)+.3*a+.12*b;
-                double sun=(hill-noise(x+14,y+16,170))*1.6;
-                c=mix(0x153f34,0x96af46,.47+.53*hill+sun);
+                double hill=noise(x,y,170)+.3*a+.12*b
+                        +.6*exp(-pow((x+220)/220.,2)-pow((y-620)/115.,2));
+                double sun=(noise(x,y,170)-noise(x+14,y+16,170))*1.8
+                        -.12*cos(y*.026)*smooth((y-430)/180);
+                c=mix(0x153f34,0x92a644,.46+.48*hill+sun);
                 c=light(c,.07*b+.12*grain+.08*noise(x,y,5));
-                c=mix(0xdac28a,c,smooth((s-14+18*a+10*b)/32));
+                c=mix(0xdac28a,c,smooth((s-13+18*a+10*b+18*sin(x*.006+y*.004))/32));
                 c=light(c,.09*grain);
             }
             image.setRGB(x+700,y+950,0xff000000|mix(0x102f32,c,f));
         }
         for(int i=0;i<2200;i++){
             double x=1400*rand()-700,y=1600*rand()-800,s=shore(x,y);
-            if(s<-14&&s>-160&&noise(x,y,75)>.33){
+            if(s<-14&&s>-160&&noise(x,y,75)>.32+.21*sin(x*.006-y*.003)){
                 if(rand()<.15)bush(x,y,8+rand()*10,true);
                 else stone(x,y,1+rand()*min(10,-s/4),true);
             }else if(s>6&&s<45&&noise(x,y,72)>-.2){
                 stone(x,y,min(s*.48,2+rand()*12),false);
             }
         }
+        for(int i=0;i<24;i++){
+            double x=-450+rand()*120,y=-330+rand()*150;
+            double s=shore(x,y);
+            if(s>12)stone(x,y,min(s*.7,6+rand()*22),false);
+        }
         for(int i=0;i<2300;i++){
             double x=1400*rand()-700,y=1600*rand()-800,s=shore(x,y);
-            if(s>27&&noise(x,y,95)+.4*noise(x,y,25)>-.2)
+            if(s>27&&noise(x,y,95)+.4*noise(x,y,25)>-.1+.23*sin(x*.004+y*.002))
                 bush(x,y,min(s*.55,4+rand()*rand()*34),rand()<.52);
         }
         for(int y=-950;y<950;y++)for(int x=-700;x<700;x++)
@@ -140,10 +147,10 @@ public class Art {
                     if(d<first){second=first;first=d;}
                     else second=min(second,d);
                 }
-            double s=shore(x*2,y*2)+6;
+            double s=shore(x*2,y*2)+12;
             double strength=clamp(.65+.44*noise(x,y,60)+.35*noise(x,y,21));
             double line=exp(-abs(second-first)*9);
-            double alpha=120*line*strength*smooth(-s/12)*(.28+.72*smooth((s+310)/235));
+            double alpha=115*line*strength*smooth(-s/12)*smooth((hypot(x,y)-37)/6)*(.25+.75*smooth((s+300)/225));
             image.setRGB(x+275,y+275,0xc9ffec|((int)alpha<<24));
         }
         save("light"+phase);
@@ -186,8 +193,81 @@ public class Art {
         save("palm");
         ImageIO.write(image.getSubimage(50,50,200,200),"png",new File("app/src/main/res/drawable/icon.png"));
     }
+    // X is the clockwise tangent, Y points back towards the island.
+    static void wood(int i)throws Exception{
+        canvas(192,336);
+        int[] widths={12,13,16,15};
+        int[] lengths={30,33,35,39};
+        int[] colors={0xb88b60,0xe2be91,0xc79962,0xe4b683};
+        double w=widths[i],l=lengths[i];
+        for(int y=-168;y<168;y++)for(int x=-96;x<96;x++){
+            double u=x/4.,v=y/4.,t=v/l;
+            double bend=(i==0?6:i==1?-2:i==2?-6:4)*t*t+sin(t*5+i)*t*1.6;
+            double h=u-bend;
+            double edge=w*(1-.36*t*t)+t*(2.5*noise(u,v,8)+sin(v*.37+i));
+            double left=h+edge,right=edge-h;
+            double tip=l-abs(v)+3.6*noise(u,v,4)+2.3*noise(u,v,1.3)
+                    +2.8*noise(u,v*.02,1);
+            double split=(i==1?1.8:1.1)+noise(u,v,4);
+            if(i==1 && t<-.54)tip=min(tip,abs(h+2)-split*(-t-.54)*3);
+            if(i==3 && t<-.45){
+                double branch=5-abs(h+7+(-t-.45)*19);
+                left=max(left,branch);
+                right=max(right,branch);
+                tip=min(tip,abs(h+7)-(-t-.45)*7);
+            }
+            double d=min(tip,min(left,right));
+            if(d<-.25)continue;
+            double grain=h+.9*noise(u,v,8)+.32*sin(v*.25+i);
+            double striation=noise(grain,v*.09,1.5);
+            double light=.13-.48*pow(h/w+.14,2)+.32*striation+.11*noise(u,v,1)
+                    +.14*noise(grain,v*.15,3);
+            int c=light(colors[i],light);
+            c=mix(c,0x522e18,.85*(1-smooth(d/4)));
+            if(abs(grain+4)<.65)c=mix(c,0xffedc4,.58);
+            if(abs(grain-5)<.46 && t>-.7)c=mix(c,0x533322,.74);
+            if(abs(grain+1.5)<.65 && t>.35)c=mix(c,0x56301a,.9);
+            if(i==2 && hypot(h-4,v+6)<4)c=mix(c,0x64371c,.75);
+            if(d<1.6 && h<0)c=mix(c,0xffe6b6,.52);
+            if(i==2 && t>.36 && h>4)c=mix(c,0x777c3c,.55*clamp(.65+noise(u,v,2)));
+            image.setRGB(x+96,y+168,c|((int)(255*clamp(.5+d*2))<<24));
+        }
+        save("wood"+i);
+    }
+
+    static void shade()throws Exception{
+        canvas(400,400);
+        g.scale(2,2);
+        g.setColor(new Color(0x001d22));
+        for(int i=0;i<11;i++){
+            Graphics2D leaf=(Graphics2D)g.create();
+            leaf.rotate(i*.571+rand()*.16);
+            double length=51+rand()*33;
+            for(int j=0;j<28;j++){
+                double t=j/28.,x=t*length,y=sin(t*3)*11;
+                for(int sign:new int[]{-1,1}){
+                    Path2D p=new Path2D.Double();
+                    p.moveTo(x,y);
+                    p.lineTo(x+12,y+sign*12*sin(t*PI));
+                    p.lineTo(x+4,y);
+                    leaf.fill(p);
+                }
+            }
+            leaf.dispose();
+        }
+        float[] weights=new float[17];
+        java.util.Arrays.fill(weights,1f/17);
+        for(int k=0;k<2;k++){
+            image=new ConvolveOp(new Kernel(17,1,weights)).filter(image,null);
+            image=new ConvolveOp(new Kernel(1,17,weights)).filter(image,null);
+        }
+        save("shade");
+    }
     public static void main(String[] args)throws Exception{
+        for(int i=0;i<4;i++)wood(i);
+        random.setSeed(122);
         terrain();
+        shade();
         palm();
         lightMap(1);
         lightMap(2);

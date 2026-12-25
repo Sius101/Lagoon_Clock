@@ -1,10 +1,12 @@
 # LAGOON · The Living Lake
 
-Installeer dist/LAGOON-v1.0.0.apk op Android 8 of hoger. Geef de bestandsapp zo nodig tijdelijk toestemming voor installatie. Open LAGOON, bekijk Volledig scherm en kies Live achtergrond instellen. Selecteer in Android de gewenste bestemming.
+Installeer dist/LAGOON-v1.1.0.apk op Android 8 of hoger. Geef de bestandsapp zo nodig tijdelijk toestemming voor installatie. Open LAGOON, bekijk Volledig scherm en kies Live achtergrond instellen. Selecteer in Android de gewenste bestemming.
 
-De palmschaduw volgt het uur inclusief minuten en seconden. De vier boeien wijzen de minuut aan. Vanaf seconde 40 schuiven de drie dolfijnen en Nessie ze één voor één door.
+De palmschaduw volgt het uur inclusief minuten en seconden. De vier stukken drijfhout wijzen de minuut aan. Vanaf seconde 40 schuiven de drie dolfijnen en Nessie ze één voor één door. De APK kan v1.0 rechtstreeks bijwerken. De oude APK blijft beschikbaar in dist.
 
 Hoogte verplaatst het landschap omlaag als je naar rechts schuift. Schaal vergroot het geheel. De instellingen worden direct opgeslagen. Gebruik bij overlap een kleine systeemklok en verplaats pictogrammen. De grote Android-klok kan het hele meer bedekken.
+
+De testbeelden en de opname van twee minuten staan in dist/v1.1. Zie FINAL_REVIEW.md voor de meetresultaten en open punten.
 
 ## Bouwen
 

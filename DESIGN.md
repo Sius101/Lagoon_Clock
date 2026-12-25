@@ -1,9 +1,9 @@
-# Ontwerp
+# LAGOON 1.1
 
-Scene gebruikt één Canvas-transformatie voor alle onderdelen. De straal is 500 eenheden. De basisafbeelding bevat de heuvels, het zand, de bodem en de stenen. Twee vooraf berekende lichtkaarten volgen de oever en bewegen enkele pixels met wisselende helderheid. Glinsteringen en kringen liggen boven de dieren. De palm levert ook het silhouet voor zijn slagschaduw.
+Scene gebruikt één Canvas-transformatie voor de wallpaper en beide previews. De straal is 500 eenheden. Art.java genereert de bodem, de palm, een los zacht kruinsilhouet en vier houtstukken. De lichtkaarten volgen de oever en sluiten het eiland uit. Twee hergebruikte rasters vervormen het licht lokaal. De dieren worden van diep naar ondiep geschilderd. Glans, palmschaduw en hout liggen erboven.
 
-Clock berekent de stand uit lokale seconden. De uurhoek is πt/21600. De minuuthoek groeit per minuut met π/30. De vier duwen beginnen bij 41, 46, 51 en 56 seconden. Een smoothstep van 3,5 seconden bestuurt zowel de boei als de snuit op 21 eenheden afstand.
+Clock berekent alle poses uit lokale seconden. De uurhoek is πt/21600. De minuuthoek groeit per minuut met π/30. De vier duwen beginnen bij 41, 46, 51 en 56 seconden. Een smoothstep van 3,5 seconden bestuurt de houthoek en snuit. De snuit ligt op de lokale houtflank (−breedte, 0), inclusief de actuele draaiing van het hout. De sprites hebben vier pixels per scène-eenheid. Het anker ligt op pixel (96, 168).
 
-Tussen duwen volgen de dieren een volledige boog met wisselende straal, snelheid en diepte. De fase varieert per minuut. De richting volgt de lokale raaklijn met een geleidelijke overgang naar de duwrichting. De staarten bewegen onafhankelijk. Het model heeft geen opgeslagen voortgang.
+Na de duw duikt het dier onder het hout. Variërende bogen sturen de zwemroute. In afwisselende minuten delen dolfijnen 1 en 2 of 2 en 3 een bocht, waarna ze uit elkaar zwemmen. De richting volgt de lokale raaklijn en gaat bij contact over in de duwrichting. De dieren blijven zonder opgeslagen voortgang reproduceerbaar.
 
-Lake plant een frame bij een zichtbare, geldige surface en verwijdert callbacks bij verlies van zichtbaarheid of surface. De previews tekenen via View en worden gepauzeerd bij het verlaten van de activiteit.
+Cadence gebruikt Choreographer voor beide renderpaden met een doel van 30 beelden per seconde. De callbacks stoppen zodra de preview of surface wegvalt. Debug logt onder Lagoon de zichtbaarheid, het framenummer, het interval in microseconden en de berekende tijd. De release gebruikt uitsluitend de lokale tijd.

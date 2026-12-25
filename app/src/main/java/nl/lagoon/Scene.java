@@ -8,10 +8,43 @@ import static java.lang.Math.*;
 final class Scene {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Path shape = new Path();
-    private final Clock.Pose pose = new Clock.Pose();
+    private static final int GRID=30;
+    private final float[] mesh=new float[2*(GRID+1)*(GRID+1)];
+    private final Clock.Pose[] poses={new Clock.Pose(),new Clock.Pose(),new Clock.Pose(),new Clock.Pose()};
+    private final int[] order=new int[4];
+
+    private void light(Canvas canvas,Bitmap bitmap,double seconds,int layer){
+        int index=0;
+        for(int j=0;j<=GRID;j++){
+            float y=1100f*j/GRID-550;
+            for(int i=0;i<=GRID;i++){
+                float x=1100f*i/GRID-550;
+                double t=seconds*(layer==0?.86:-.71);
+                mesh[index++]=x+(float)(2.7*sin(y*.036+x*.012+t)+1.2*cos(x*.052-t*.6));
+                mesh[index++]=y+(float)(2.2*sin(x*.032-y*.018-t*.93)+1.3*cos(y*.05+t*.7));
+            }
+        }
+        paint.setAlpha(layer==0?169:107);
+        canvas.drawBitmapMesh(bitmap,GRID,GRID,mesh,0,null,0,paint);
+    }
+
+    private void animals(Canvas c,double seconds){
+        for(int i=0;i<4;i++){
+            poses[i].at(i,seconds);
+            int k=i;
+            while(k>0 && poses[order[k-1]].depth<poses[i].depth){
+                order[k]=order[k-1];
+                k--;
+            }
+            order[k]=i;
+        }
+        for(int i:order)animal(c,i,seconds);
+    }
+
     private final Bitmap lake,palm,lightA,lightB;
     private final Bitmap shadow;
-    private final RectF water = new RectF(-550,-550,550,550);
+    private final Bitmap[] wood=new Bitmap[4];
+
     private final RectF oval = new RectF();
 
     Scene(Context context) {
@@ -19,10 +52,8 @@ final class Scene {
         palm = asset(context,"palm");
         lightA = asset(context,"light1");
         lightB = asset(context,"light2");
-        shadow = Bitmap.createBitmap(300,300,Bitmap.Config.ARGB_8888);
-        paint.setColorFilter(new PorterDuffColorFilter(0xff001e2a,PorterDuff.Mode.SRC_IN));
-        new Canvas(shadow).drawBitmap(palm,0,0,paint);
-        paint.setColorFilter(null);
+        shadow=asset(context,"shade");
+        for(int i=0;i<4;i++)wood[i]=asset(context,"wood"+i);
     }
 
     private Bitmap asset(Context context,String name) {
@@ -41,44 +72,49 @@ final class Scene {
         canvas.scale(unit,unit);
         paint.setAlpha(255);
         canvas.drawBitmap(lake,-700,-950,paint);
-        for(int i=3;i>=0;i--) animal(canvas,i,seconds);
-        for(int i=0;i<2;i++){
-            double wave = seconds*(i==0?.86:.64);
-            paint.setAlpha((int)(125+77*sin(wave)));
-            canvas.save();
-            canvas.translate((float)(3*sin(wave)),(float)(3*cos(wave)));
-            canvas.drawBitmap(i==0?lightA:lightB,null,water,paint);
-            canvas.restore();
-        }
+        animals(canvas,seconds);
+        light(canvas,lightA,seconds,0);
+        light(canvas,lightB,seconds,1);
         glints(canvas,seconds);
         canvas.save();
         canvas.rotate((float)toDegrees(Clock.hour(seconds)));
-        paint.setColor(0x82001926);
         shape.reset();
-        shape.moveTo(-8,0);
-        shape.quadTo(-4,-128,-7,-248);
-        shape.lineTo(7,-248);
-        shape.quadTo(4,-120,8,0);
-        canvas.drawPath(shape,paint);
-        canvas.translate(0,-242);
-        canvas.scale(.59f,.59f);
-        paint.setAlpha(134);
-        canvas.drawBitmap(shadow,-150,-150,paint);
+        shape.moveTo(0,0);
+        shape.quadTo(13,-140,0,-240);
+        paint.setStyle(Paint.Style.STROKE);
+        for(int k=0;k<6;k++){
+            paint.setStrokeWidth(22-k*2.7f);
+            paint.setColor(0x19001926);
+            canvas.drawPath(shape,paint);
+        }
+        paint.setStyle(Paint.Style.FILL);
+        canvas.translate(0,-240);
+        canvas.scale(.5f,.5f);
+        paint.setAlpha(133);
+        canvas.drawBitmap(shadow,-200,-200,paint);
         canvas.restore();
         paint.setAlpha(255);
         canvas.drawBitmap(palm,-150,-150,paint);
         for(int i=0;i<4;i++){
             canvas.save();
-            canvas.rotate((float)toDegrees(Clock.buoy(i,seconds)));
+            canvas.rotate((float)toDegrees(Clock.wood(i,seconds)));
             canvas.translate(0,(float)-Clock.RADII[i]);
-            float pulse=(float)(.5+.5*sin(seconds*2.7+i));
-            ring(canvas,19+7*pulse,64);
-            dot(canvas,2,5,14,12,0x74001a27);
-            dot(canvas,0,0,12,12,0xff933526);
-            dot(canvas,0,-1,11,11,0xffff6433);
-            dot(canvas,0,-2,7,7,0xffffefcf);
-            dot(canvas,0,-2,4,4,0xffdc4827);
-            dot(canvas,-3,-5,2,2,0xffffffff);
+            canvas.rotate((float)toDegrees(Clock.yaw(i,seconds)));
+            float w=(float)Clock.WIDTH[i];
+            float length=30+i*3;
+            shape.reset();
+            shape.moveTo(-w-1,-length*.65f);
+            shape.quadTo(-w-5,0,-w-1,length*.65f);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.3f);
+            paint.setColor(0x82e0ffec);
+            canvas.drawPath(shape,paint);
+            paint.setStyle(Paint.Style.FILL);
+            dot(canvas,2,4,w+3,31+i*3,0x51001926);
+            dot(canvas,1,2,w+2,29+i*3,0x67001926);
+            canvas.scale(.25f,.25f);
+            paint.setAlpha(255);
+            canvas.drawBitmap(wood[i],-96,-168,paint);
             canvas.restore();
         }
         canvas.restore();
@@ -103,8 +139,8 @@ final class Scene {
         paint.setStrokeWidth(1.5f);
         paint.setColor(alpha<<24 | 0xdbfff8);
         oval.set(-r,-r,r,r);
-        c.drawArc(oval,23,106,false,paint);
-        c.drawArc(oval,184,110,false,paint);
+        c.drawArc(oval,293,61,false,paint);
+        c.drawArc(oval,15,66,false,paint);
         paint.setStyle(Paint.Style.FILL);
     }
 
@@ -114,7 +150,7 @@ final class Scene {
     }
 
     private void animal(Canvas c,int i,double seconds){
-        pose.at(i,seconds);
+        Clock.Pose pose=poses[i];
         c.save();
         c.translate((float)pose.x,(float)pose.y);
         c.rotate((float)toDegrees(pose.heading));
@@ -122,38 +158,46 @@ final class Scene {
         float size = ness?1: .87f+i*.065f;
         c.scale(size,size);
         float beat=(float)sin(seconds*(ness?1.8:3.9)+i);
-        float tail=(ness?18:9)*beat;
-        float curve=ness?48:25;
-        float bend=(ness?25:16)+(float)pose.depth*9;
-        int body=ness?0x124941:0x1e394c;
-        int shine=ness?0x72b798:0x9fd7dc;
-        c.saveLayerAlpha(-240,-65,36,65,(int)(241-101*pose.depth));
+        float tail=(ness?15:9)*beat;
+        float neck=(float)(sin(seconds*1.35)*7+pose.curvature*16);
+        float curve=ness?53:25;
+        float flick=(float)(pose.curvature*17);
+        tail+=flick;
+
+        int body=ness?0x163f3d:i==1?0x2b5265:0x173a4f;
+        int shine=ness?0x79b299:0x9fd7dc;
+        float depth=(float)pose.depth;
+        int opacity=(int)(236-157*depth);
+        body|=opacity<<24;
+        shine|=(int)(110-68*depth)<<24;
         shape.reset();
         if(ness){
             shape.moveTo(0,0);
             shape.cubicTo(-1,-12,-22,-12,-29,-6);
-            shape.cubicTo(-55,0,-73,-20,-99,-21);
+            shape.cubicTo(-52,neck-13,-67,neck-2,-101,-21);
             shape.cubicTo(-163,-24,-176,32,-211,tail+curve);
-            shape.cubicTo(-183,52,-145,27,-106,20);
-            shape.cubicTo(-65,16,-56,9,-28,7);
+            shape.cubicTo(-177,tail+curve-2,-142,24,-106,20);
+            shape.cubicTo(-70,neck+13,-49,neck+1,-28,7);
             shape.cubicTo(-13,10,-3,8,0,0);
         }else{
             shape.moveTo(0,0);
             shape.quadTo(0,-4,-12,-4);
             shape.cubicTo(-31,-26,-68,-13,-101,tail+16);
-            shape.quadTo(-125,tail+5,-121,tail+29);
-            shape.quadTo(-107,tail+24,-103,tail+21);
-            shape.quadTo(-95,tail+29,-84,tail+33);
-            shape.quadTo(-85,tail+16,-98,tail+13);
+            shape.quadTo(-117,tail-4,-124,tail+1);
+            shape.quadTo(-114,tail+17,-105,tail+19);
+            shape.quadTo(-105,tail+30,-94,tail+38);
+            shape.quadTo(-89,tail+21,-98,tail+13);
             shape.cubicTo(-72,9,-29,26,-12,4);
             shape.quadTo(0,4,0,0);
         }
-        paint.setColor(0x65001a2e);
+        paint.setColor((int)(51-33*depth)<<24|0x001a2e);
         c.save();
         c.translate(5,9);
         c.drawPath(shape,paint);
         c.restore();
-        paint.setColor(0xff000000|body);
+        paint.setColor(body);
+        c.drawPath(shape,paint);
+        paint.setColor((int)(62*depth)<<24|0x189b9d);
         c.drawPath(shape,paint);
         for(int side=-1;side<=1;side+=2){
             float x=ness?-85:-37;
@@ -162,7 +206,7 @@ final class Scene {
             shape.moveTo(x,y);
             shape.quadTo(x-17,y+side*(20+beat*3),x-37,y+side*22);
             shape.lineTo(x-17,y-3*side);
-            paint.setColor(0xff000000|body);
+            paint.setColor(body);
             c.drawPath(shape,paint);
             if(ness){
                 c.save();
@@ -173,24 +217,37 @@ final class Scene {
         }
         for(int layer=0;layer<6;layer++){
             dot(c,ness?-104:-36,-4-layer*.5f,ness?36-layer*3:21-layer*2,
-                    (ness?13:9)-layer,0x27000000|shine);
+                    (ness?13:9)-layer,(int)(33-21*depth)<<24| (shine&0xffffff));
         }
-        dot(c,ness?-12:-20,-3,6,3,0xff000000|shine);
-        dot(c,ness?-12:-19,-7,2,2,0xff071b28);
+        dot(c,ness?-12:-20,-3,6,3,shine);
+        dot(c,ness?-12:-19,-7,2,2,(int)(213-136*depth)<<24|0x071b28);
         if(!ness){
             shape.reset();
             shape.moveTo(-37,-3);
             shape.quadTo(-48,-14,-65,0);
             shape.lineTo(-45,2);
-            paint.setColor(0xff122c3e);
+            paint.setColor(opacity<<24|0x122c3e);
             c.drawPath(shape,paint);
         }
-        c.restore();
-        if(pose.depth<.55){
-            float age=(float)(seconds%1);
-            ring(c,16+age*9,(int)((67+pose.contact*68)*(1-pose.depth)*sin(PI*age)));
-            c.translate(-bend,0);
-            ring(c,24,(int)(42*(1-pose.depth)));
+        if(ness){
+            shape.reset();
+            shape.moveTo(-24,0);
+            shape.quadTo(-53,neck-8,-83,-4);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(3);
+            paint.setColor(shine);
+            c.drawPath(shape,paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+        double age=(seconds-Clock.start(i)+60)%60;
+        float intensity=(float)(1-Clock.smooth(depth/.62));
+        if(age<4.2){
+            float fade=(float)sin(PI*age/4.2);
+            ring(c,14+(float)age*5,(int)(130*fade));
+        }
+        if(intensity>0 && age>4.2){
+            c.translate(-22,0);
+            ring(c,18+beat*2,(int)(38*intensity));
         }
         c.restore();
     }

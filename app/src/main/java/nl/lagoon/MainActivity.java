@@ -66,12 +66,12 @@ public final class MainActivity extends Activity {
 
     @Override public void onResume(){
         super.onResume();
-        surface.active=true;
+        surface.foreground(true);
         surface.invalidate();
     }
 
     @Override public void onPause(){
-        surface.active=false;
+        surface.foreground(false);
         super.onPause();
     }
 }
