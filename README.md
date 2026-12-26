@@ -1,12 +1,12 @@
 # LAGOON · The Living Lake
 
-Installeer [LAGOON-v1.2.0.apk](https://github.com/Sius101/Lagoon_Clock-releases/releases/download/v1.2.0/LAGOON-v1.2.0.apk) (privé, GitHub-login vereist) op Android 8 of hoger. Geef de bestandsapp zo nodig tijdelijk toestemming voor installatie. Open LAGOON, bekijk Volledig scherm en kies Live achtergrond instellen. Selecteer in Android de gewenste bestemming.
+Installeer [LAGOON-v1.3.0.apk](https://github.com/Sius101/Lagoon_Clock-releases/releases/download/v1.3.0/LAGOON-v1.3.0.apk) (privé, GitHub-login vereist) op Android 8 of hoger. Geef de bestandsapp zo nodig tijdelijk toestemming voor installatie. Open LAGOON, bekijk Volledig scherm en kies Live achtergrond instellen. Selecteer in Android de gewenste bestemming.
 
-De palmschaduw volgt het uur inclusief minuten en seconden. De vier stukken drijfhout wijzen de minuut aan. Vanaf seconde 40 schuiven de drie dolfijnen en Nessie ze één voor één door. De APK kan v1.0 en v1.1 rechtstreeks bijwerken. De [eerdere versies](https://github.com/Sius101/Lagoon_Clock-releases/releases) staan in dezelfde privé-repository.
+De palmschaduw volgt het uur inclusief minuten en seconden. De vier stukken drijfhout wijzen de minuut aan. Vanaf seconde 41 verplaatsen de drie dolfijnen en Nessie ze één voor één. De ondertekende testversie kan v1.2 bijwerken. De [oudere APK’s](https://github.com/Sius101/Lagoon_Clock-releases/releases) blijven beschikbaar.
 
 Hoogte verplaatst het landschap omlaag als je naar rechts schuift. Schaal vergroot het geheel. De instellingen worden direct opgeslagen. Gebruik bij overlap een kleine systeemklok en verplaats pictogrammen. De grote Android-klok kan het hele meer bedekken.
 
-De testbeelden, opnamen en het routeoverzicht staan lokaal in dist/v1.2. Het programma herhaalt zich elke twaalf minuten. De eerste minuten van de lus tonen achtervolging, een ontmoeting met Nessie en samen zwemmen. Zie FINAL_REVIEW.md voor de meetresultaten en open punten.
+De testbeelden, opnamen en het routeoverzicht staan bij de [testrelease](https://github.com/Sius101/Lagoon_Clock-releases/releases/tag/v1.3.0). Het programma herhaalt zich elke twaalf minuten. De dieren wisselen van taak en de dolfijnen kunnen het binnenste hout ook trekken. Zie FINAL_REVIEW.md voor de meetresultaten en open punten.
 
 ## Bouwen
 

@@ -1,82 +1,111 @@
 package nl.lagoon;
 
 final class Routes {
-    // Seconds within the target minute, then x and y relative to the wood.
-    private static final double[] CHASE_A={
-        -9,90,-147, -2,158,-88, 6,148,34, 12,161,128,
-        17,85,180, 22,-63,150, 28,-141,67, 33,-164,-68, 37,-95,-142
+    // Seconds within the target minute and snout coordinates in its wood frame.
+    private static final int[] I={0,1,2,3}, S={1,0,2,3}, T={0,2,1,3};
+    private static final int[][] OWNERS={I,S,S,I,I,T,T,I,I,S,S,I};
+    static int owner(int minute,int slot){
+        return OWNERS[Math.floorMod(minute,12)][slot];
+    }
+    static int slot(int minute,int animal){
+        int[] row=OWNERS[Math.floorMod(minute,12)];
+        for(int j=0;j<4;j++)if(row[j]==animal)return j;
+        throw new IllegalArgumentException();
+    }
+
+    private static final double[] CUT={
+        -5,98,-210, 2,193,-145, 8,237,-80, 14,268,-4,
+        20,240,64, 25,180,25, 30,125,-80, 35,23,-195, 40,-140,-212, 43,-110,-238
     };
-    private static final double[] CHASE_B={
-        -5,102,-221, 1,201,-139, 9,264,39, 15,222,155,
-        20,107,247, 25,-67,278, 31,-236,118, 37,-223,-93, 42,-123,-205
-    };
-    private static final double[] CURIOUS={
-        -2,88,-312, 5,224,-240, 11,318,-91, 18,315,104,
-        25,184,309, 32,-105,330, 39,-319,134, 45,-236,-180, 48,-110,-286
-    };
-    private static final double[] GLIDE={
-        5,73,-393, 12,168,-325, 20,203,-232, 27,108,-187,
-        35,-59,-216, 42,-136,-281, 48,-156,-341, 52,-106,-394
-    };
-    private static final double[] INSPECT={
-        -9,87,-143, -1,160,-98, 7,144,6, 15,158,136,
-        21,96,206, 27,-45,180, 33,-149,35, 37,-120,-106
-    };
-    private static final double[] VISITOR={
-        -2,83,-314, 5,202,-259, 10,271,-121, 14,240,-53,
-        18,167,-65, 21,132,-121, 24,100,-129, 30,2,-146, 35,-146,-137,
-        41,-241,-198, 46,-180,-245, 49,-84,-304
-    };
-    private static final double[] NESSIE={
-        5,75,-392, 11,150,-336, 16,176,-268, 22,148,-214,
-        28,79,-197, 34,-54,-226, 41,-139,-283, 48,-158,-339, 52,-103,-394
-    };
-    private static final double[][] A={CHASE_A,CHASE_B,CURIOUS,GLIDE};
-    private static final double[] LATERAL={
-        -9,86,-135, -3,159,-75, 4,193,10, 10,149,76,
-        15,113,26, 21,143,-64, 26,105,-139, 31,-10,-164,
-        35,-102,-141, 38,-91,-123
-    };
-    private static final double[] SHORT={
-        -2,83,-305, 5,208,-223, 11,299,-154, 17,308,-36,
-        22,257,64, 28,146,101, 34,118,-66, 39,38,-225,
-        42,-97,-284, 44,-150,-319, 46,-140,-329, 48,-90,-327
-    };
-    private static final double[] RETURN={
-        -5,97,-204, 2,193,-119, 8,229,-25, 13,257,61,
-        18,246,112, 23,209,59, 29,111,-115, 35,-19,-185, 40,-135,-178, 43,-110,-211
-    };
-    private static final double[] SLIDE={
-        -9,84,-135, -2,156,-76, 5,163,17, 12,149,115,
-        18,74,161, 24,-64,169, 30,-160,53, 35,-151,-87, 38,-75,-135
-    };
-    private static final double[] FORM={
-        -2,78,-310, 5,219,-238, 12,296,-94, 18,288,74,
-        23,209,211, 30,-43,321, 37,-280,186, 44,-245,-132, 48,-117,-282
-    };
-    private static final double[] SYNC={
-        -5,93,-219, 1,172,-145, 8,218,-7, 12,218,116,
-        18,145,204, 24,15,254, 31,-215,146, 37,-224,-91, 41,-136,-193, 44,-69,-211
-    };
-    private static final double[] HIDE={
-        -2,76,-309, 5,170,-235, 10,146,-190, 15,51,-180,
-        20,-112,-162, 25,-206,-65, 29,-222,22, 32,-245,53, 36,-303,14,
-        40,-268,-107, 46,-166,-253, 49,-95,-308
-    };
-    private static final double[] UNDER={
+    private static final double[] SHELF={
         -2,87,-309, 5,202,-239, 11,206,-168, 16,142,-153,
         21,14,-210, 26,-124,-197, 33,-259,-106, 39,-270,-143,
         45,-189,-256, 49,-85,-318
     };
-    private static final double[][] C={INSPECT,CHASE_B,VISITOR,NESSIE};
-    private static final double[][] B={SLIDE,SYNC,SHORT,GLIDE};
-    private static final double[][] F={LATERAL,CHASE_B,SHORT,NESSIE};
-    private static final double[][] D={SLIDE,RETURN,HIDE,GLIDE};
-    private static final double[][] E={LATERAL,CHASE_B,UNDER,GLIDE};
-    private static final double[][] G={SLIDE,SYNC,FORM,GLIDE};
-    private static final double[][] SECOND={CHASE_A,CHASE_B,CURIOUS,GLIDE};
-    private static final double[][][] PROGRAM={A,C,B,F,D,E,C,SECOND,D,G,E,B};
-    static double[] get(int scene,int i){
-        return PROGRAM[scene][i];
+    private static final double[] WATCH={
+        5,75,-392, 11,151,-331, 16,189,-249, 21,185,-219,
+        26,160,-202, 32,58,-190, 39,-105,-232,
+        46,-169,-317, 52,-105,-390
+    };
+    private static final double[] WANDER={
+        5,80,-393, 12,194,-313, 19,265,-176, 25,265,-126,
+        31,186,-124, 37,80,-167, 43,-110,-187, 49,-179,-328, 53,-120,-384
+    };
+    private static final double[] VISITOR={
+        -2,83,-314, 5,202,-259, 10,271,-121, 14,240,-53,
+        18,167,-65, 21,139,-120, 24,96,-153, 30,10,-212, 35,-135,-225,
+        41,-247,-218, 46,-180,-280, 49,-84,-304
+    };
+    private static final double[] HELLO={
+        5,75,-392, 11,150,-336, 16,176,-268, 22,142,-201,
+        28,119,-212, 34,76,-256, 39,-23,-298, 46,-152,-315, 51,-143,-368, 54,-82,-393
+    };
+    private static final double[] TURN={
+        -5,95,-204, 2,197,-112, 8,249,9, 14,288,85, 19,240,131,
+        25,134,95, 31,90,-108, 36,-20,-211, 40,-131,-211, 43,-99,-239
+    };
+    private static final double[] SWEEP={
+        -5,95,-204, 2,193,-146, 8,264,-1, 13,260,134,
+        18,133,250, 23,-51,264, 29,-235,143, 35,-249,-66,
+        40,-162,-199, 43,-95,-231
+    };
+    private static final double[] GLIDE={
+        -9,79,-123, -3,159,-75, 4,191,-36, 10,177,1,
+        16,140,-33, 20,121,-77, 26,103,-138, 31,-19,-171,
+        35,-107,-139, 38,-91,-122
+    };
+    private static final double[] FEINT={
+        -9,79,-123, -3,159,-75, 4,202,-39, 9,174,-20,
+        15,152,-45, 21,153,-87, 26,99,-143, 31,-19,-171,
+        35,-107,-139, 38,-91,-122
+    };
+    private static final double[] CROSS={
+        -5,95,-204, 2,193,-146, 8,264,-1, 13,266,126,
+        18,236,191, 23,158,222, 29,42,196, 34,-129,44,
+        38,-197,-118, 41,-151,-195, 43,-95,-231
+    };
+    private static final double[] GRIP={
+        -9,79,-123, -3,159,-75, 4,198,-35, 10,166,-9,
+        15,150,-53, 21,138,-90, 26,114,-155, 31,104,-177,
+        36,79,-166, 39,38,-150
+    };
+    private static final double[][][] PROGRAM={
+        {GRIP,CUT,SHELF,WATCH}, {FEINT,TURN,VISITOR,HELLO}, {GLIDE,SWEEP,SHELF,WANDER}
+    };
+    static boolean pull(int minute,int slot){
+        return slot==0 && Math.floorMod(minute,3)==0;
+    }
+    static double[] get(int minute,int slot){
+        if(slot==1 && Math.floorMod(minute,12)==8)return CROSS;
+        return PROGRAM[Math.floorMod(minute,PROGRAM.length)][slot];
+    }
+    private static final double[][][] DIVES={
+        {
+            {-12,.78, 4,.82, 10,.84, 15,.18, 24,.16, 29,.21, 33,.09, 37,.08, 39,.06, 41,0},
+            {-12,.55, 6,.46, 12,.32, 18,.18, 28,.16, 32,.52, 35,.5, 40,.52, 43,.5, 46,0},
+            {-6,.55, 6,.58, 13,.36, 16,.13, 21,.45, 26,.51, 32,.22, 38,.24, 44,.2, 48,.13, 51,0},
+            {0,.75, 12,.68, 16,.54, 19,.13, 25,.13, 29,.94, 40,.98, 53,.94, 56,0}
+        },{
+            {-12,.8, 8,.87, 16,.86, 21,.92, 29,.92, 33,.95, 39,.86, 40,.12, 41,0},
+            {-12,.46, 12,.43, 16,.35, 23,.16, 32,.16, 33,.1, 35,.54, 39,.52, 43,.47, 46,0},
+            {-6,.64, 5,.65, 12,.45, 17,.24, 22,.48, 35,.48, 37,.06, 39,.07, 41,.09, 46,.16, 51,0},
+            {0,.62, 12,.6, 18,.5, 22,.16, 26,.06, 31,.06, 35,.97, 53,.98, 56,0}
+        },{
+            {-12,.79, 10,.86, 16,.84, 20,.28, 23,.21, 28,.23, 31,.47, 37,.44, 38,.46, 39,.09, 40,.07, 41,0},
+            {-12,.43, 6,.42, 12,.32, 18,.24, 29,.2, 34,.86, 38,.92, 40,.5, 43,.5, 46,0},
+            {-6,.62, 12,.54, 18,.37, 22,.44, 26,.46, 33,.23, 42,.23, 48,.14, 51,0},
+            {0,.72, 10,.7, 16,.46, 19,.17, 26,.14, 31,.94, 39,.96, 53,.97, 56,0}
+        }
+    };
+    private static final double[] DEPARTURE={.96,.44,.97,.92};
+    static double depth(int minute,int slot,int prev,double t,double elapsed){
+        double[] keys=DIVES[Math.floorMod(minute,3)][slot];
+        int j=2;
+        while(j<keys.length-2 && t>keys[j])j+=2;
+        double f=Clock.smooth((t-keys[j-2])/(keys[j]-keys[j-2]));
+        double d=keys[j-1]+f*(keys[j+1]-keys[j-1]);
+        double fOut=prev==2 && slot==1 ? Clock.smooth((elapsed-7)/2) : Clock.smooth((elapsed-9)/4);
+        double initial=prev==0 && slot==0 ? .55 : DEPARTURE[prev];
+        return (initial*(1-fOut)+d*fOut)*Clock.smooth(elapsed/(prev==3?1.35:1.1));
     }
 }

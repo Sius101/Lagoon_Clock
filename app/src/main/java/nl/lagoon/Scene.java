@@ -241,17 +241,17 @@ final class Scene {
             c.drawPath(shape,paint);
             paint.setStyle(Paint.Style.FILL);
         }
-        double age=(seconds-Clock.start(i)+60)%60;
+        double age=seconds%60-Clock.start(Routes.slot((int)floor(seconds/60),i));
         float intensity=(float)(1-Clock.smooth(depth/.62));
         if(pose.ripple>0){
             float expansion=(float)pose.rippleAge;
             ring(c,18+expansion*18,(int)(85*pose.ripple));
         }
-        if(age<4.2){
+        if(age>=0 && age<4.2){
             float fade=(float)sin(PI*age/4.2);
             ring(c,14+(float)age*5,(int)(130*fade));
         }
-        if(intensity>0 && age>4.2){
+        if(intensity>0 && (age<0 || age>4.2)){
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1.6f);
             paint.setColor((int)(intensity*effort*92)<<24|0xd4fff5);

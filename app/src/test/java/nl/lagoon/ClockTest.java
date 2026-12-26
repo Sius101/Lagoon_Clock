@@ -23,7 +23,7 @@ public class ClockTest {
 
     @Test public void transfers(){
         Clock.Pose p=new Clock.Pose();
-        for(int m:new int[]{0,59,719,1439}){
+        for(int m:new int[]{0,1,2,3,4,5,6,7,8,9,10,11,59,719,1439}){
             for(int tick=0;tick<=6000;tick++){
                 double s=tick/100.;
                 double time=m*60+s;
@@ -32,14 +32,16 @@ public class ClockTest {
                     double progress=a/Clock.STEP-m;
                     if(s<=40+5*i)assertEquals(0,progress,1e-9);
                     if(s>=45+5*i)assertEquals(1,progress,1e-9);
+                    assertTrue(progress>=-1e-8 && progress<=1+1e-8);
                     if(progress>1e-8 && progress<1-1e-8){
-                        p.at(i,time);
+                        p.at(Routes.owner(m,i),time);
                         double r=Clock.RADII[i];
                         double yaw=Clock.yaw(i,time);
                         double dx=p.x-r*sin(a),dy=p.y+r*cos(a);
-                        assertEquals(-Clock.WIDTH[i],dx*cos(a+yaw)+dy*sin(a+yaw),1e-8);
+                        boolean pull=Routes.pull(m,i);
+                        assertEquals((pull?1:-1)*Clock.WIDTH[i],dx*cos(a+yaw)+dy*sin(a+yaw),1e-8);
                         assertEquals(0,-dx*sin(a+yaw)+dy*cos(a+yaw),1e-8);
-                        assertEquals(1,cos(p.heading-a),1e-8);
+                        assertEquals(1,cos(p.heading-a-(pull?Clock.GRIP_ANGLE:0)),1e-8);
                     }
                 }
             }
@@ -76,7 +78,8 @@ public class ClockTest {
         Clock.Pose p=new Clock.Pose();
         for(int i=0;i<4;i++){
             for(int m:new int[]{-1,0,1,11,12,59,719,1439,1440}){
-                for(double event:new double[]{0,Clock.start(i),Clock.start(i)+3.5}){
+                double entry=Clock.start(Routes.slot(m,i));
+                for(double event:new double[]{0,entry,entry+3.5}){
                     double t=m*60+event;
                     p.at(i,t-.01);
                     double x=p.x,y=p.y,heading=p.heading,depth=p.depth;
@@ -134,17 +137,97 @@ public class ClockTest {
         }
     }
 
+    @Test public void rotatingAssignments(){
+        int changes=0;
+        int[] used=new int[4];
+        java.util.Set<Integer> rows=new java.util.HashSet<>();
+        for(int m=0;m<12;m++){
+            int row=0;
+            boolean changed=false;
+            for(int i=0;i<4;i++){
+                int slot=Routes.slot(m,i);
+                assertEquals(i,Routes.owner(m,slot));
+                assertEquals(slot,Routes.slot(m-12,i));
+                assertEquals(slot,Routes.slot(m+12,i));
+                int previous=Routes.slot(m-1,i);
+                assertTrue(abs(previous-slot)<=1);
+                changed|=previous!=slot;
+                used[i]|=1<<slot;
+                row=4*row+slot;
+                double travel=56.5+Clock.start(slot)-Clock.start(previous);
+                assertTrue(travel>=51.5 && travel<=61.5);
+            }
+            rows.add(row);
+            if(changed)changes++;
+        }
+        assertTrue(rows.size()>=3);
+        assertTrue(changes>=6);
+        for(int i=0;i<3;i++)assertTrue(Integer.bitCount(used[i])>=2);
+    }
+
+    @Test public void pullAndDeparture(){
+        Clock.Pose p=new Clock.Pose();
+        int pulls=0;
+        for(int m=0;m<60;m++)for(int k=0;k<4;k++){
+            int i=Routes.owner(m,k);
+            double entry=m*60+Clock.start(k);
+            if(Routes.pull(m,k)){
+                pulls++;
+                assertTrue(i<3);
+            }
+            double previous=0;
+            for(int j=0;j<=350;j++){
+                double t=entry+j*.01;
+                double f=Clock.progress(k,t-m*60);
+                assertTrue(f>=previous);
+                previous=f;
+                p.at(i,t);
+                assertEquals(j==350?0:1,p.contact,1e-8);
+                double side=Routes.pull(m,k)?1:-1;
+                double a=Clock.wood(k,t),yaw=a+Clock.yaw(k,t);
+                assertEquals(Clock.RADII[k]*sin(a)+side*Clock.WIDTH[k]*cos(yaw),p.x,1e-8);
+                assertEquals(-Clock.RADII[k]*cos(a)+side*Clock.WIDTH[k]*sin(yaw),p.y,1e-8);
+            }
+            assertEquals(1,previous,0);
+        }
+        assertEquals(20,pulls);
+    }
+
+    @Test public void actualFlanksAndSlowTurns(){
+        Clock.Pose p=new Clock.Pose();
+        // Alpha > 100 on pixel row 168 of the four original wood PNGs.
+        int[] left={48,44,32,36},right={144,148,160,156};
+        for(int m=0;m<12;m++){
+            for(int k=0;k<4;k++){
+                double t=m*60+Clock.start(k)+1.75;
+                p.at(Routes.owner(m,k),t);
+                double a=Clock.wood(k,t),yaw=a+Clock.yaw(k,t);
+                double dx=p.x-Clock.RADII[k]*sin(a),dy=p.y+Clock.RADII[k]*cos(a);
+                double pixel=96+4*(dx*cos(yaw)+dy*sin(yaw));
+                assertEquals(Routes.pull(m,k)?right[k]:left[k],pixel,.5);
+            }
+            p.at(3,m*60+16);
+            for(int tick=161;tick<=280;tick++){
+                double old=p.heading;
+                p.at(3,m*60+tick*.1);
+                assertTrue(cos(old-p.heading)>.996);
+                if(m%3==1 && tick>=200 && tick<=230)assertTrue(p.look>.9);
+            }
+        }
+    }
+
     @Test public void angleBudget(){
         int total=0;
         for(int i=0;i<4;i++){
-            int local=0,shortPaths=0;
+            int local=0,shortPaths=0,full=0;
             double netSum=0,travelSum=0;
             Clock.Pose p=new Clock.Pose();
             for(int m=0;m<12;m++){
-                double start=m*60+Clock.start(i)-56.5;
+                double start=m*60+Clock.start(Routes.slot(m-1,i))-56.5;
+                double end=m*60+Clock.start(Routes.slot(m,i));
                 p.at(i,start);
                 double net=0,travel=0;
-                for(int tick=1;tick<=565;tick++){
+                for(int tick=1;tick<=round((end-start)*10);tick++){
                     double previous=atan2(p.y,p.x);
                     p.at(i,start+tick*.1);
                     double delta=atan2(p.y,p.x)-previous;
@@ -156,11 +239,16 @@ public class ClockTest {
                 travelSum+=travel;
                 if(abs(net)<270)local++;
                 if(travel<270)shortPaths++;
+                if(abs(net)>=330)full++;
                 System.out.printf("%d %d %.1f %.1f%n",i,m,net,travel);
             }
             System.out.printf("animal %d local %d short %d net %.1f travel %.1f%n",i,local,shortPaths,netSum,travelSum);
             total+=local;
             assertTrue("local "+i,local>=2);
+            if(i<3){
+                assertTrue("short "+i,shortPaths>=6);
+                assertTrue("full "+i,full<=3);
+            }
         }
         assertTrue(total>=24);
     }
