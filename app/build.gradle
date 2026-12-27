@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' version '9.4.1' }
+android {
+    namespace = 'nl.lagoon'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'nl.lagoon'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 5
+        versionName = '1.4.0'
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig = true }
+    signingConfigs {
+        local {
+            storeFile = rootProject.file('lagoon.p12')
+            storePassword = 'lagoon-local'
+            keyAlias = 'lagoon'
+            keyPassword = storePassword
+        }
+    }
+    buildTypes {
+        debug { signingConfig = signingConfigs.local }
+        release { signingConfig = signingConfigs.local }
+    }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }
